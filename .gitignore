@@ -1,0 +1,13 @@
+local.properties
+build/
+.gradle/
+*.xcodeproj/xcuserdata/
+.build/
+.cache/
+.venv/
+__pycache__/
+.pytest_cache/
+bin/
+docs/mobilepipe.wasm
+docs/wasm_exec.js
+sample/ios/Shop.xcodeproj/

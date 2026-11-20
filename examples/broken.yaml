@@ -1,0 +1,21 @@
+# Six problems. Run: mobilepipe lint examples/broken.yaml
+name: shop-mobile
+key: MOB
+projectKey: SHOP
+timeoutMinutes: 300
+triggers:
+  branches: [main]
+  pullRequests: true
+tools:
+  jdk: latest
+  gradle: "8.10.2"
+android:
+  agent: android
+  tasks: [assembleRelease]
+ios:
+  agent: macos
+  project: Shop.xcodeproj
+  scheme: Shop
+  tests: false
+deploy:
+  branch: release

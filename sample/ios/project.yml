@@ -1,0 +1,27 @@
+name: Shop
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget: {iOS: "17.0"}
+settings:
+  base:
+    MARKETING_VERSION: 0.0.1
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  Shop:
+    type: application
+    platform: iOS
+    sources: [Shop]
+    settings:
+      base:
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  ShopTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [ShopTests]
+    dependencies: [{target: Shop}]
+schemes:
+  Shop:
+    build: {targets: {Shop: all}}
+    test: {targets: [ShopTests]}

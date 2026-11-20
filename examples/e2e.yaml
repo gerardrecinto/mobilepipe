@@ -1,0 +1,14 @@
+# Used by scripts/e2e.sh against the real sample apps, with no signing credentials.
+name: shop-mobile
+key: MOB
+projectKey: SHOP
+tools: {jdk: "__JDK__", gradle: "8.10.2", xcode: "__XCODE__"}
+artifactory: {url: "http://localhost:8082/artifactory", repo: mobile-builds, credential: artifactory-ci}
+android:
+  tasks: [testDebugUnitTest, assembleRelease]
+  artifacts: ["app/build/outputs/apk/release/*.apk"]
+ios:
+  project: Shop.xcodeproj
+  scheme: Shop
+  tests: false
+  artifacts: ["build/*.zip"]

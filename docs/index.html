@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mobilepipe | One mobile CI spec, Jenkins and Bamboo</title>
+<meta name="description" content="mobilepipe renders one Android and iOS pipeline spec as a Jenkinsfile and a Bamboo YAML spec, lints it for release safety, and publishes to Artifactory with checksums. Open source Go. Try it in your browser.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#07090E" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4F5F8" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="mobilepipe: one mobile CI spec for Jenkins and Bamboo">
+<meta property="og:description" content="Android and iOS pipelines from one spec. Real Gradle and xcodebuild runs, a Jenkins controller check, Artifactory checksums.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310b981'/%3E%3Cpath d='M8 17l5 5 11-12' stroke='%2307090E' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=optional" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090E;--panel:#0B0F17;--panel2:#111726;--line:#182238;--fg:#E2E8F0;--mut:#94A3B8;--dim:#808FA5;--brand:#10B981;--brandtxt:#6EE7B7;--cyan:#22D3EE;--violet:#C4B5FD;--err:#FB7185;--warn:#FBBF24;--info:#38BDF8;--grid:rgba(255,255,255,.03);--a1:rgba(16,185,129,.16);--a2:rgba(139,92,246,.13);--a3:rgba(6,182,212,.11)}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F4F5F8;--panel:#fff;--panel2:#FAFAFC;--line:#D9DCE3;--fg:#181C24;--mut:#535B69;--dim:#636C7A;--brand:#047857;--brandtxt:#065F46;--cyan:#155E75;--violet:#6D28D9;--err:#BE123C;--warn:#B45309;--info:#0369A1;--grid:rgba(0,0,0,.045);--a1:rgba(16,185,129,.2);--a2:rgba(139,92,246,.14);--a3:rgba(6,182,212,.16)}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0}
+.aurora{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.aurora i{position:absolute;width:55vw;height:55vw;border-radius:50%;filter:blur(90px)}
+.aurora i:nth-child(1){background:var(--a1);top:-20vw;left:-10vw}.aurora i:nth-child(2){background:var(--a2);top:5vw;right:-15vw}.aurora i:nth-child(3){background:var(--a3);bottom:-25vw;left:25vw}
+.progress{position:fixed;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--brand),var(--cyan));z-index:60}
+a{color:var(--brandtxt);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(16px) saturate(150%);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;color:var(--fg);font-size:18px}
+.brand:hover{text-decoration:none}.logo{width:28px;height:28px;border-radius:8px;background:var(--brand);display:grid;place-items:center}
+nav{display:flex;gap:4px;font:500 12px 'JetBrains Mono',monospace}nav a{color:var(--mut);padding:6px 10px;border-radius:8px}nav a:hover{background:var(--panel2);color:var(--brandtxt);text-decoration:none}
+@media (max-width:720px){nav a:not(.gh){display:none}}
+.hero{padding:72px 0 40px;text-align:center}
+.pill{display:inline-block;font:500 12px 'JetBrains Mono',monospace;color:var(--brandtxt);background:color-mix(in srgb,var(--brand) 12%,transparent);border:1px solid color-mix(in srgb,var(--brand) 35%,transparent);padding:4px 12px;border-radius:99px}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.05;letter-spacing:-.035em;font-weight:800;margin:18px auto 16px;max-width:15em}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--brand),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mut);font-size:18px;max-width:40em;margin:0 auto 28px}
+.cmd{display:inline-flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 16px;font:500 13px 'JetBrains Mono',monospace;max-width:100%;overflow-x:auto}
+.cmd code{white-space:nowrap}
+button{font:600 12px 'JetBrains Mono',monospace;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);padding:7px 12px}
+button:hover{border-color:var(--brand)}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.primary{background:var(--brand);border-color:var(--brand);color:#04110C}
+section{padding:40px 0}h2{font-size:28px;letter-spacing:-.02em;margin:0 0 6px}.sub{color:var(--mut);margin:0 0 24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.play{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+@media (max-width:860px){.play{grid-template-columns:1fr}}
+.play>div{padding:16px;min-width:0}.play>div+div{border-left:1px solid var(--line)}
+@media (max-width:860px){.play>div+div{border-left:0;border-top:1px solid var(--line)}}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;font:500 12px 'JetBrains Mono',monospace;color:var(--dim)}
+textarea{width:100%;height:440px;resize:vertical;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 'JetBrains Mono',monospace;tab-size:2}
+#out{height:440px;overflow:auto;font:13px/1.5 'JetBrains Mono',monospace}
+.f{border:1px solid var(--line);border-left-width:3px;border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--panel2)}
+.f.error{border-left-color:var(--err)}.f.warn{border-left-color:var(--warn)}.f.info{border-left-color:var(--info)}
+.f b{font-weight:600}.f .s{text-transform:uppercase;font-size:11px;letter-spacing:.06em}.f.error .s{color:var(--err)}.f.warn .s{color:var(--warn)}.f.info .s{color:var(--info)}
+.f .fix{color:var(--dim);margin-top:2px;font-family:Inter,sans-serif;font-size:13px}.empty{color:var(--dim);padding:24px 4px}
+.note{color:var(--dim);font-size:13px;margin:10px 2px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{font:500 12px 'JetBrains Mono',monospace;color:var(--dim)}tr:last-child td{border-bottom:0}
+td:first-child{font-family:'JetBrains Mono',monospace;color:var(--brandtxt);white-space:nowrap}.tw{overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{padding:18px}.card h3{margin:0 0 6px;font-size:16px}.card p{margin:0;color:var(--mut);font-size:14px}.card .t{font:500 11px 'JetBrains Mono',monospace;color:var(--violet);margin-bottom:8px;display:block}
+pre{margin:0;padding:16px;overflow:auto;background:var(--bg);border-radius:12px;font:12.5px/1.6 'JetBrains Mono',monospace;color:var(--fg)}
+.ok{color:var(--brandtxt)}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--dim);font-size:14px;position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#04110C}
+pre.code{height:440px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.5 'JetBrains Mono',monospace;white-space:pre;margin:0}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><div class="progress" id="prog" aria-hidden="true"></div>
+<header><div class="wrap"><a class="brand" href="./"><span class="logo"><svg width="16" height="16" viewBox="0 0 32 32" fill="none"><path d="M8 17l5 5 11-12" stroke="#04110C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>mobilepipe</a>
+<nav aria-label="Main"><a href="#try">Try it</a><a href="#skills">Skills</a><a href="#rules">Lint</a><a href="#proof">Proof</a><a href="#limits">Limits</a><a class="gh" href="https://github.com/gerardrecinto/mobilepipe">GitHub</a></nav></div></header>
+<main class="wrap">
+<div class="hero">
+<span class="pill">Jenkins · Bamboo · Android · iOS · Artifactory · Bitbucket</span>
+<h1>One spec. <em>Jenkins and Bamboo</em> for Android and iOS</h1>
+<p class="lead">Write the mobile pipeline once. mobilepipe renders a Jenkinsfile and a Bamboo YAML spec, flags release mistakes like an unsigned build or an unpinned Xcode, and publishes builds to Artifactory with checksums.</p>
+<div class="cmd"><code id="c1">git clone https://github.com/gerardrecinto/mobilepipe.git &amp;&amp; cd mobilepipe &amp;&amp; go run ./cmd/mobilepipe lint examples/broken.yaml</code><button onclick="copy('c1',this)">Copy</button></div>
+<p class="note" id="copystatus" role="status">&nbsp;</p>
+</div>
+
+<section id="try"><h2>Try it in your browser</h2><p class="sub">The same Go code as the CLI, compiled to WebAssembly. Edit the spec, the outputs update. Nothing leaves the page.</p>
+<div class="panel play">
+<div><div class="bar"><span>pipeline.yaml</span><span><button id="sg">Good spec</button> <button id="sb">Broken spec</button></span></div><textarea id="in" spellcheck="false" aria-label="Mobile pipeline spec"></textarea></div>
+<div><div class="bar"><span class="tabs" role="tablist"><button data-t="jenkins" aria-pressed="true">Jenkinsfile</button><button data-t="bamboo" aria-pressed="false">Bamboo</button><button data-t="lint" aria-pressed="false">Lint</button></span><button class="primary" id="run">Render</button></div>
+<pre class="code" id="code" aria-live="polite">Press Render. The first run downloads the engine (about 1.4 MB compressed).</pre><div id="out" hidden></div></div>
+</div></section>
+
+<section id="skills"><h2>The skills in the job, and where they are</h2><p class="sub">Each row is something in this repo you can run or read.</p>
+<div class="panel tw"><table><thead><tr><th>Skill</th><th>In this repo</th></tr></thead><tbody>
+<tr><td>Jenkins</td><td>Declarative pipeline with parallel Android and iOS stages, labeled agents, credential binding. A real Jenkins controller validates it, and rejects a broken one.</td></tr>
+<tr><td>Atlassian Bamboo</td><td>Bamboo YAML spec from the same source, checked against Atlassian's published schema. Not imported into a Bamboo server (see Limits).</td></tr>
+<tr><td>Android builds</td><td>A real Android app built with Gradle 8.10.2: unit tests and a release APK, by the generated stage script.</td></tr>
+<tr><td>iOS builds</td><td>A real iOS app: <code>swift test</code> for the XCTests and an <code>xcodebuild archive</code>, unsigned. Signing steps are generated with a temporary keychain.</td></tr>
+<tr><td>Git and Bitbucket</td><td>A webhook handler for Bitbucket Server and Cloud push and pull request events with branch rules and a skip marker. Version numbers come from git tags.</td></tr>
+<tr><td>JFrog Artifactory</td><td>Upload with SHA-1 and SHA-256 headers, then read the stored checksums back and compare. Tested against a fake server that rejects bad checksums.</td></tr>
+<tr><td>Python and Bash</td><td>Versioning, webhook, upload and schema scripts with pytest; the generated stages are Bash with <code>set -euo pipefail</code>.</td></tr>
+<tr><td>Linux and macOS admin</td><td>Linux agents for Android, macOS agents for iOS, a temporary keychain removed on exit, toolchain versions pinned and checked in the script.</td></tr>
+<tr><td>Gradle and Xcode automation</td><td>Gradle wrapper pinned and verified, Xcode version verified, <code>-workspace</code> or <code>-project</code> chosen from the spec.</td></tr>
+</tbody></table></div></section>
+
+<section id="rules"><h2>What the lint catches</h2><p class="sub">Release mistakes that pass a build and fail in the store or in production.</p>
+<div class="panel tw"><table><thead><tr><th>Rule</th><th>Catches</th></tr></thead><tbody>
+<tr><td>MP001</td><td>Timeout over 2 hours</td></tr><tr><td>MP002</td><td>JDK, Gradle or Xcode not pinned</td></tr><tr><td>MP003</td><td>Secret on a command line</td></tr>
+<tr><td>MP004</td><td>Android release with no keystore credential</td></tr><tr><td>MP005</td><td>No tests before a release build</td></tr><tr><td>MP006</td><td>No build output kept</td></tr>
+<tr><td>MP007</td><td>iOS with no signing certificate or profile</td></tr><tr><td>MP009</td><td>No Artifactory publish, or no credential</td></tr><tr><td>MP010</td><td>Deploy branch that never runs, or a pull request that deploys</td></tr>
+</tbody></table></div></section>
+
+<section id="proof"><h2>Proof, not claims</h2><p class="sub">Output of <code>bash scripts/e2e.sh</code>.</p>
+<div class="panel"><pre id="e2e">PASS  go: vet and tests
+PASS  python: versioning, webhook and Artifactory upload tests
+PASS  lint: examples/shop.yaml is clean
+PASS  lint: examples/broken.yaml is rejected
+PASS  bamboo: spec matches Atlassian&#x27;s published schema
+PASS  jenkins: a real controller validated the generated Jenkinsfile
+PASS  jenkins: the same controller rejects a broken Jenkinsfile
+PASS  android: generated stage script ran against the sample app
+PASS  android: release apk produced
+PASS  ios: swift test, 2 XCTests passed
+PASS  ios: generated stage script ran against the sample app
+PASS  ios: unsigned archive built with xcodebuild
+ALL PASS</pre></div></section>
+
+<section id="limits"><h2>Limits</h2>
+<div class="panel card"><p>The Bamboo spec was checked against Atlassian's published schema, which checks shape only. It was not imported into a Bamboo server, because Bamboo needs a license. The Jenkinsfile was validated by a real Jenkins controller but not run on a build agent. iOS unit tests ran with <code>swift test</code>; the iOS Simulator test run hung on the machine used, so it is not claimed. The iOS archive is unsigned: the signing steps are generated but not run, since they need an Apple certificate. The Artifactory upload is tested against a fake server that rejects bad checksums, not a real Artifactory (the OSS image did not start on the machine used). Fastlane deploy lanes are named in the spec, not run.</p></div></section>
+</main>
+<footer><div class="wrap">MIT license · <a href="https://github.com/gerardrecinto/mobilepipe">Source</a> · Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a></div></footer>
+<script>
+function copy(id,btn){var t=document.getElementById(id).innerText,s=document.getElementById('copystatus');
+function ok(){btn.innerText='Copied';s.textContent='Command copied.';setTimeout(function(){btn.innerText='Copy'},1500)}
+if(navigator.clipboard){navigator.clipboard.writeText(t).then(ok,function(){s.textContent='Select the command and copy it.'})}else{s.textContent='Select the command and copy it.'}}
+addEventListener('scroll',function(){var h=document.documentElement;document.getElementById('prog').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight||1)*100)+'%'},{passive:true});
+var inp=document.getElementById('in'),code=document.getElementById('code'),ready=null,last=null,tab='jenkins';
+function load(name){return fetch(name).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){inp.value=t})}
+document.getElementById('sg').onclick=function(){load('sample-good.yaml').then(run)};document.getElementById('sb').onclick=function(){load('sample-broken.yaml').then(run)};
+function engine(){if(ready)return ready;ready=new Promise(function(res,rej){var s=document.createElement('script');s.src='wasm_exec.js';s.onload=function(){var go=new Go();
+WebAssembly.instantiateStreaming(fetch('mobilepipe.wasm'),go.importObject).catch(function(){return fetch('mobilepipe.wasm').then(function(r){return r.arrayBuffer()}).then(function(b){return WebAssembly.instantiate(b,go.importObject)})}).then(function(m){go.run(m.instance);res()},rej)};s.onerror=rej;document.head.appendChild(s)});return ready}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(){if(!last)return;if(last.error){code.textContent='Spec error: '+last.error;return}
+if(tab==='lint'){code.innerHTML=last.findings.length?last.findings.map(function(f){return esc(f.severity.toUpperCase()+' '+f.rule+'  '+f.message+'\n    fix: '+f.fix)}).join('\n\n'):'No findings.';return}
+code.textContent=last[tab]}
+Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){tab=b.dataset.t;Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.setAttribute('aria-pressed',x===b)});show()}});
+function run(){code.textContent='Loading engine...';engine().then(function(){last=JSON.parse(mobilepipeRender(inp.value));show()}).catch(function(){code.textContent='The engine did not load. Reload the page, or run the CLI with the command at the top.'})}
+document.getElementById('run').onclick=run;load('sample-good.yaml').catch(function(){inp.value='name: shop-mobile\nkey: MOB\nprojectKey: SHOP\n'});
+</script>
+</body>
+</html>

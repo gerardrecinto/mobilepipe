@@ -1,0 +1,36 @@
+# One spec. mobilepipe renders a Jenkinsfile and a Bamboo YAML spec from it.
+name: shop-mobile
+key: MOB
+projectKey: SHOP
+timeoutMinutes: 60
+triggers:
+  branches: [main, "release/*"]
+  pullRequests: true
+tools:
+  jdk: "17"
+  gradle: "8.10.2"
+  xcode: "26.2"
+artifactory:
+  url: https://artifactory.example.com/artifactory
+  repo: mobile-builds
+  credential: artifactory-ci
+android:
+  agent: android
+  module: app
+  tasks: [lintDebug, testDebugUnitTest, assembleRelease]
+  keystoreCredential: android-release-keystore
+  artifacts: ["app/build/outputs/apk/release/*.apk"]
+ios:
+  agent: macos
+  project: Shop.xcodeproj
+  scheme: Shop
+  configuration: Release
+  tests: true
+  certificateCredential: ios-dist-cert
+  profileCredential: ios-appstore-profile
+  exportMethod: app-store
+  artifacts: ["build/*.ipa"]
+deploy:
+  branch: main
+  android: firebase
+  ios: beta
