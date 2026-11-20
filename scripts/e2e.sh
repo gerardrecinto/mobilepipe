@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 pass() { echo "PASS  $*"; }
 fail() { echo "FAIL  $*"; exit 1; }
-trap 'docker rm -f mp-jenkins >/dev/null 2>&1 || true' EXIT
+trap 'command -v docker >/dev/null && docker rm -f mp-jenkins >/dev/null 2>&1 || true' EXIT
 mkdir -p bin build
 
 go build -o bin/mobilepipe ./cmd/mobilepipe
@@ -23,16 +23,20 @@ bin/mobilepipe jenkins examples/shop.yaml > build/Jenkinsfile
 bin/mobilepipe bamboo examples/shop.yaml > build/bamboo.yaml
 .venv/bin/python scripts/validate_bamboo.py build/bamboo.yaml >/dev/null && pass "bamboo: spec matches Atlassian's published schema"
 
-docker build -q -t mobilepipe/jenkins:dev scripts/jenkins >/dev/null
-docker rm -f mp-jenkins >/dev/null 2>&1 || true
-docker run -d --name mp-jenkins -p 18080:8080 mobilepipe/jenkins:dev >/dev/null
-for _ in $(seq 1 60); do curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/login | grep -q 200 && break; sleep 3; done
-J=http://localhost:18080; CJ=build/jcj; rm -f "$CJ"
-CRUMB=$(curl -s -c "$CJ" -b "$CJ" $J/crumbIssuer/api/json | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['crumbRequestField']+':'+d['crumb'])")
-validate() { curl -s -c "$CJ" -b "$CJ" -H "$CRUMB" -F "jenkinsfile=<$1" $J/pipeline-model-converter/validate; }
-validate build/Jenkinsfile | grep -q "successfully validated" && pass "jenkins: a real controller validated the generated Jenkinsfile"
-printf "pipeline { agent none  stages { stage('x') { steps { sh 'echo' } } } }\n" > build/bad.Jenkinsfile
-validate build/bad.Jenkinsfile | grep -q "Errors encountered" && pass "jenkins: the same controller rejects a broken Jenkinsfile"
+if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+  docker build -q -t mobilepipe/jenkins:dev scripts/jenkins >/dev/null
+  docker rm -f mp-jenkins >/dev/null 2>&1 || true
+  docker run -d --name mp-jenkins -p 18080:8080 mobilepipe/jenkins:dev >/dev/null
+  for _ in $(seq 1 60); do curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/login | grep -q 200 && break; sleep 3; done
+  J=http://localhost:18080; CJ=build/jcj; rm -f "$CJ"
+  CRUMB=$(curl -s -c "$CJ" -b "$CJ" $J/crumbIssuer/api/json | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['crumbRequestField']+':'+d['crumb'])")
+  validate() { curl -s -c "$CJ" -b "$CJ" -H "$CRUMB" -F "jenkinsfile=<$1" $J/pipeline-model-converter/validate; }
+  validate build/Jenkinsfile | grep -q "successfully validated" && pass "jenkins: a real controller validated the generated Jenkinsfile"
+  printf "pipeline { agent none  stages { stage('x') { steps { sh 'echo' } } } }\n" > build/bad.Jenkinsfile
+  validate build/bad.Jenkinsfile | grep -q "Errors encountered" && pass "jenkins: the same controller rejects a broken Jenkinsfile"
+else
+  echo "SKIP  jenkins: Docker is not available here"
+fi
 
 JDK=$(java -version 2>&1 | head -1 | sed 's/.*"\([0-9]*\)[."].*/\1/')
 XC=$(xcodebuild -version 2>/dev/null | head -1 | sed 's/Xcode //' || true)
