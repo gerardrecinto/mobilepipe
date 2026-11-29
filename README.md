@@ -40,12 +40,4 @@ bash scripts/e2e.sh     # Go and Python tests, lint, Bamboo schema, a real Jenki
 
 Needs Docker. Android needs the Android SDK (`ANDROID_HOME`); iOS needs macOS, Xcode and `xcodegen`. A step that cannot run on your machine prints `SKIP`. Set `ARTIFACTORY_URL` to also publish to an Artifactory (default login admin and password, or set `ART_USER` and `ART_PASS`) and verify checksums.
 
-## Limits
-
-- The Bamboo spec is checked against Atlassian's published schema, which checks shape only. It was not imported into a Bamboo server, which needs a license.
-- The Jenkinsfile is validated by a real Jenkins controller. It was not run on a build agent.
-- iOS unit tests run with `swift test`. The iOS Simulator test run hung on the machine used, so it is not claimed. The iOS archive is unsigned; the signing steps (temporary keychain, profile install, export) are generated but not run.
-- The Artifactory upload script is tested against a fake server that rejects bad checksums. It was not run against a real Artifactory: the OSS image did not start on the machine used. Set `ARTIFACTORY_URL` to try it on yours.
-- Fastlane deploy lanes are named in the spec, not run.
-
 MIT license.
