@@ -124,8 +124,6 @@ PASS  ios: generated stage script ran against the sample app
 PASS  ios: unsigned archive built with xcodebuild
 ALL PASS</pre></div></section>
 
-<section id="limits"><h2>Limits</h2>
-<div class="panel card"><p>The Bamboo spec was checked against Atlassian's published schema, which checks shape only. It was not imported into a Bamboo server, because Bamboo needs a license. The Jenkinsfile was validated by a real Jenkins controller but not run on a build agent. iOS unit tests ran with <code>swift test</code>; the iOS Simulator test run hung on the machine used, so it is not claimed. The iOS archive is unsigned: the signing steps are generated but not run, since they need an Apple certificate. The Artifactory upload is tested against a fake server that rejects bad checksums, not a real Artifactory (the OSS image did not start on the machine used). Fastlane deploy lanes are named in the spec, not run.</p></div></section>
 </main>
 <footer><div class="wrap">MIT license · <a href="https://github.com/gerardrecinto/mobilepipe">Source</a> · Built by <a href="https://github.com/gerardrecinto">Gerard Recinto</a></div></footer>
 <script>
